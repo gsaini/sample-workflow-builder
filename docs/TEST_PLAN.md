@@ -256,7 +256,7 @@ l'utilisateur sans son accord ; ne jamais faire `docker system prune`).
 
 | ID | Objectif | Procédure | Résultat attendu | Fait |
 |---|---|---|---|---|
-| JN1 | Faux secret | créer une branche, ajouter un fichier contenant `AKIAIOSFODNN7EXAMPLE` + `aws_secret_access_key=...`, pousser | stage **Gitleaks rouge**, build arrêté | [ ] |
+| JN1 | Faux secret | créer une branche, ajouter un fichier contenant une fausse clé AWS (préfixe `AKIA` suivi de 16 caractères majuscules) et `aws_secret_access_key=...`, pousser | stage **Gitleaks rouge**, build arrêté | [ ] |
 | JN2 | Image vulnérable | changer temporairement `FROM node:22-alpine` en `FROM node:14-alpine` dans `backend/Dockerfile`, pousser | stage **Trivy rouge** (exit 1) | [ ] |
 | JN3 | Test cassé | remplacer `assert.strictEqual(res.status, 200)` par `201`, pousser | stage **Tests rouge** | [ ] |
 | JN4 | Branche non principale | pousser une branche `feature/x` | stages **Push** et **Deploy** « skipped », aucune image/déploiement | [ ] |
