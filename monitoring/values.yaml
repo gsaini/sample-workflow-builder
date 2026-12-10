@@ -1,0 +1,85 @@
+# Valeurs Helm pour kube-prometheus-stack.
+# Release : mon   |   Namespace : monitoring
+#   helm repo add prometheus-community https://prometheus-community.github.io/helm-charts
+#   helm upgrade --install mon prometheus-community/kube-prometheus-stack \
+#     -n monitoring --create-namespace -f monitoring/values.yaml
+#
+# Objectif : ressources modestes adaptées à Minikube (4 CPU / 6 Go).
+# Alertmanager et Node Exporter restent ACTIVÉS (exigence du projet).
+# Les dashboards Grafana par défaut restent disponibles.
+
+prometheus:
+  prometheusSpec:
+    retention: 6h
+    scrapeInterval: 30s
+    evaluationInterval: 30s
+    resources:
+      requests:
+        cpu: 100m
+        memory: 256Mi
+      limits:
+        cpu: 500m
+        memory: 768Mi
+    # Sélectionne les ServiceMonitor/PrometheusRule portant release=mon
+    # (comportement par défaut de la chart, rappelé pour la lisibilité).
+    serviceMonitorSelectorNilUsesHelmValues: true
+    ruleSelectorNilUsesHelmValues: true
+    # Volumes éphémères : suffisant pour une démo (pas de PVC en plus).
+    storageSpec: {}
+
+alertmanager:
+  enabled: true
+  alertmanagerSpec:
+    resources:
+      requests:
+        cpu: 50m
+        memory: 64Mi
+      limits:
+        cpu: 200m
+        memory: 128Mi
+    storage: {}
+
+grafana:
+  enabled: true
+  # Mot de passe de démonstration : à changer hors contexte académique.
+  adminPassword: admin
+  resources:
+    requests:
+      cpu: 50m
+      memory: 128Mi
+    limits:
+      cpu: 200m
+      memory: 256Mi
+  persistence:
+    enabled: false
+
+prometheus-node-exporter:
+  # Node Exporter activé (métriques hôte : CPU, RAM, disque, réseau).
+  enabled: true
+  resources:
+    requests:
+      cpu: 50m
+      memory: 32Mi
+    limits:
+      cpu: 200m
+      memory: 128Mi
+
+kube-state-metrics:
+  enabled: true
+  resources:
+    requests:
+      cpu: 50m
+      memory: 64Mi
+    limits:
+      cpu: 200m
+      memory: 128Mi
+
+prometheusOperator:
+  resources:
+    requests:
+      cpu: 100m
+      memory: 128Mi
+    limits:
+      cpu: 300m
+      memory: 256Mi
+  # Les webhooks/ TLS internes restent par défaut (simplicité).

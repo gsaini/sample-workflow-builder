@@ -1,5 +1,6 @@
 const express = require('express');
 const dotenv = require('dotenv');
+const client = require('prom-client');
 const queries = require('./db/queries.js');
 const { executeWorkflow } = require('./services/workflowExecutor.js');
 
@@ -9,6 +10,41 @@ const app = express();
 const port = process.env.PORT || 3001;
 
 app.use(express.json());
+
+// ---------------------------------------------------------------------------
+// Observabilité Prometheus.
+// - métriques process/node par défaut (CPU, mémoire, event loop, GC...) ;
+// - histogramme de la durée des requêtes HTTP, labellisé par route/statut.
+// Impact volontairement minimal : un middleware et un endpoint exposé sur /metrics.
+// ---------------------------------------------------------------------------
+client.collectDefaultMetrics();
+
+const httpRequestDuration = new client.Histogram({
+  name: 'http_request_duration_seconds',
+  help: 'Durée des requêtes HTTP en secondes',
+  labelNames: ['method', 'route', 'status_code'],
+  buckets: [0.005, 0.01, 0.025, 0.05, 0.1, 0.25, 0.5, 1, 2.5, 5],
+});
+
+app.use((req, res, next) => {
+  const done = httpRequestDuration.startTimer();
+  res.on('finish', () => {
+    // req.route est défini après routage : on évite ainsi les IDs dans les labels.
+    const route = (req.route && req.route.path) || req.path;
+    done({ method: req.method, route, status_code: String(res.statusCode) });
+  });
+  next();
+});
+
+app.get('/metrics', async (req, res) => {
+  try {
+    res.set('Content-Type', client.register.contentType);
+    res.end(await client.register.metrics());
+  } catch (error) {
+    console.error('API Error generating metrics:', error);
+    res.status(500).send('metrics error');
+  }
+});
 
 app.get('/', (req, res) => {
   res.send('Workflow Builder Backend');
