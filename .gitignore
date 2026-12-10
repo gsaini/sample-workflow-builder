@@ -1,0 +1,23 @@
+# Dépendances Node (réinstallées avec npm ci)
+node_modules/
+
+# Variables d'environnement : jamais de secrets versionnés.
+# On garde uniquement les fichiers d'exemple.
+.env
+.env.*
+!.env.example
+**/.env
+!**/.env.example
+
+# Secrets et kubeconfig locaux (ne jamais pousser)
+kubeconfig*
+*.kubeconfig
+k8s/secret.yaml
+k8s/**/secret.yaml
+monitoring/secret.yaml
+
+# Divers
+.DS_Store
+npm-debug.log*
+# Copie locale accidentelle du dépôt (dossier imbriqué non versionné)
+Projects/
