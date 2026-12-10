@@ -1,0 +1,10 @@
+# Plugins Jenkins nécessaires au pipeline (installés avec jenkins-plugin-cli).
+# Volontairement minimal : pas de Configuration as Code, pas de Blue Ocean.
+workflow-aggregator
+workflow-multibranch
+git
+github
+github-branch-source
+docker-workflow
+credentials-binding
+pipeline-stage-view
