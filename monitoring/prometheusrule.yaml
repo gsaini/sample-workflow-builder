@@ -11,10 +11,13 @@ spec:
   groups:
     - name: backend.rules
       rules:
-        # Backend indisponible : aucune cible backend UP pendant 1 minute.
+        # Backend indisponible pendant 1 minute.
+        # - up == 0 : le pod existe mais le scrape échoue ;
+        # - absent(...) : plus aucune cible (ex. scale --replicas=0), cas où
+        #   la série `up` disparaît et où `up == 0` ne matcherait pas.
         # Test : kubectl -n app scale deploy/backend --replicas=0
         - alert: BackendDown
-          expr: up{job="backend"} == 0
+          expr: absent(up{job="backend"}) or up{job="backend"} == 0
           for: 1m
           labels:
             severity: critical
