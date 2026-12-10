@@ -248,8 +248,8 @@ l'utilisateur sans son accord ; ne jamais faire `docker system prune`).
 | J3 | Hadolint | console du stage | aucun code retour ≠ 0 | [ ] |
 | J4 | Build | `docker images \| grep <sha7>` dans Jenkins | images backend/frontend taguées SHA7 | [ ] |
 | J5 | Trivy | console du stage | aucune vuln HIGH/CRITICAL, exit 0 | [ ] |
-| J6 | Push (main) | Docker Hub | deux tags `<sha7>` poussés | [ ] |
-| J7 | Deploy (main) | `kubectl -n app get deploy -o wide` | images mises à jour, rollout réussi | [ ] |
+| J6 | Push (main) | Docker Hub | tags `<sha7>` **et** `latest` poussés | [ ] |
+| J7 | Deploy (main) | `kubectl -n app get deploy -o wide` | images backend (conteneur + initContainer `migrate`) et frontend mises à jour, rollout réussi | [ ] |
 | J8 | Sonar (option) | paramètre `RUN_SONAR=true` + profils Sonar | quality gate « Passed » | [ ] |
 
 ### 3.4 Jenkins — tests négatifs (à faire sur une branche jetable)

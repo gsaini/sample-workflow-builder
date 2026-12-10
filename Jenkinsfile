@@ -97,6 +97,12 @@ pipeline {
             echo "$DOCKER_PASS" | docker login -u "$DOCKER_USER" --password-stdin
             docker push "$IMG_B"
             docker push "$IMG_F"
+            # "latest" sert d'image par défaut aux manifests (initContainer
+            # de migration notamment). On le maintient aligné sur la branche main.
+            docker tag "$IMG_B" "$HUB/backend:latest"
+            docker tag "$IMG_F" "$HUB/frontend:latest"
+            docker push "$HUB/backend:latest"
+            docker push "$HUB/frontend:latest"
           '''
         }
       }
@@ -112,7 +118,9 @@ pipeline {
         withCredentials([file(credentialsId: 'kubeconfig', variable: 'KUBECONFIG_FILE')]) {
           sh '''
             export KUBECONFIG="$KUBECONFIG_FILE"
-            kubectl -n app set image deployment/backend backend="$IMG_B"
+            # On met à jour le conteneur applicatif ET l'initContainer de
+            # migration : les migrations doivent tourner avec le code déployé.
+            kubectl -n app set image deployment/backend migrate="$IMG_B" backend="$IMG_B"
             kubectl -n app set image deployment/frontend frontend="$IMG_F"
             kubectl -n app rollout status deployment/backend --timeout=120s
             kubectl -n app rollout status deployment/frontend --timeout=120s

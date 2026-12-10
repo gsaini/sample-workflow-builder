@@ -45,9 +45,11 @@ Pourquoi un initContainer plutôt qu'un Job ?
 Après un changement de version d'image :
 
 ```bash
-kubectl -n app set image deploy/backend backend=<HUB>/backend:<TAG>
+kubectl -n app set image deploy/backend migrate=<HUB>/backend:<TAG> backend=<HUB>/backend:<TAG>
 kubectl -n app rollout status deploy/backend --timeout=120s
 ```
+Le conteneur `backend` **et** l'initContainer `migrate` sont mis à jour pour
+que les migrations tournent avec exactement le code déployé.
 
 ## Images
 

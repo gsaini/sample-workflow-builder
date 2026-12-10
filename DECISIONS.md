@@ -141,9 +141,13 @@
 - **Contexte :** Jenkins construit des images taguées SHA court, les manifests
   doivent rester simples et versionnables.
 - **Option choisie :** manifests en `:latest` + `imagePullPolicy: IfNotPresent`,
-  puis `kubectl set image` (SHA court) dans le stage Deploy.
+  puis `kubectl set image` (SHA court) dans le stage Deploy, **pour le conteneur
+  applicatif ET pour l'initContainer `migrate`**. Le stage Push pousse aussi
+  `:latest` (aligné sur `main`) afin que les manifests aient une image de
+  démarrage valide.
 - **Alternatives :** template `envsubst`/`sed` au déploiement (plus fragile) ;
-  Kustomize/Helm (hors périmètre).
+  Kustomize/Helm (hors périmètre) ; ne pousser que le SHA (l'initContainer
+  `:latest` serait alors introuvable).
 - **Recommandation :** pour un environnement réel, appliquer les manifests avec
   l'image SHA via `kubectl set image` (déjà fait) et éviter `:latest` en prod.
 
