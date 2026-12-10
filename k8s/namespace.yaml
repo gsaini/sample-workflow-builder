@@ -1,0 +1,7 @@
+# Namespace dédié à l'application : isolation simple, pas de Kustomize/Helm.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: app
+  labels:
+    app.kubernetes.io/part-of: workflow-builder
