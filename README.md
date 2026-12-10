@@ -1,5 +1,26 @@
 # sample-workflow-builder
 
+## Pipeline DevSecOps (livrable principal)
+
+Ce dépôt contient un pipeline **DevSecOps** académique et réutilisable :
+conteneurisation (Docker/Compose), déploiement 3-tiers sur **Kubernetes
+(Minikube)**, CI/CD **Jenkins** (Gitleaks, tests, Hadolint, build, Trivy,
+SonarQube optionnel, push, déploiement) et monitoring
+**Prometheus/Grafana/Alertmanager**.
+
+- **Démarrage rapide :** `make help`, puis `make prereqs`, `make minikube-up`,
+  `make ci-up`.
+- **Guide complet (architecture, ordre d'exécution, tests, dépannage) :**
+  [`docs/TEST_PLAN.md`](docs/TEST_PLAN.md)
+- **Choix et ambiguïtés :** [`DECISIONS.md`](DECISIONS.md)
+- **Kubernetes :** [`k8s/README.md`](k8s/README.md)
+
+> Les commandes du plan de test n'ont pas été exécutées lors de la génération
+> (vérifications statiques uniquement). Voir la section « À exécuter
+> manuellement » du plan de test.
+
+---
+
 ![React](https://img.shields.io/badge/react-%2320232a.svg?style=for-the-badge&logo=react&logoColor=%2361DAFB)
 ![TypeScript](https://img.shields.io/badge/typescript-%23007ACC.svg?style=for-the-badge&logo=typescript&logoColor=white)
 ![Vite](https://img.shields.io/badge/vite-%23646CFF.svg?style=for-the-badge&logo=vite&logoColor=white)
