@@ -4,7 +4,7 @@
   "description": "",
   "main": "index.js",
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1",
+    "test": "node --test test/",
     "db:generate": "./node_modules/.bin/drizzle-kit generate",
     "db:migrate": "node migrate.js"
   },
@@ -16,7 +16,8 @@
     "dotenv": "^16.5.0",
     "drizzle-orm": "^0.44.2",
     "express": "^5.1.0",
-    "pg": "^8.16.0"
+    "pg": "^8.16.0",
+    "postgres": "^3.4.11"
   },
   "devDependencies": {
     "drizzle-kit": "^0.31.1"

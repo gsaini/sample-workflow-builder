@@ -1,0 +1,10 @@
+# Contexte de build backend : on exclut tout ce qui est inutile ou sensible.
+node_modules
+npm-debug.log*
+.env
+.env.*
+test
+.git
+.gitignore
+Dockerfile
+.dockerignore

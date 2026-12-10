@@ -14,6 +14,14 @@ app.get('/', (req, res) => {
   res.send('Workflow Builder Backend');
 });
 
+// Sonde de santé légère (sans accès à la base) pour Docker et Kubernetes.
+// On ne teste volontairement pas Postgres ici : la readiness Kubernetes gère
+// la dépendance DB séparément, et une liveness ne doit pas redémarrer le pod
+// à cause d'une base momentanément indisponible.
+app.get('/healthz', (req, res) => {
+  res.status(200).json({ status: 'ok' });
+});
+
 // Workflows API
 app.post('/api/workflows', async (req, res) => {
   try {
@@ -253,6 +261,13 @@ app.post('/api/workflows/:workflowId/execute', async (req, res) => {
 });
 
 
-app.listen(port, () => {
-  console.log(`Server listening at http://localhost:${port}`);
-});
+// On n'écoute que si le fichier est exécuté directement (node index.js).
+// Export de l'app pour les tests unitaires : le test démarre un serveur
+// éphémère sans effet de bord sur le port applicatif.
+if (require.main === module) {
+  app.listen(port, () => {
+    console.log(`Server listening at http://localhost:${port}`);
+  });
+}
+
+module.exports = app;

@@ -1,0 +1,73 @@
+# ---------------------------------------------------------------------------
+# Environnement de DÉVELOPPEMENT (docker compose).
+# Production = Kubernetes (voir k8s/). Ici, tout tourne sur un réseau Compose.
+# Tester avec : docker compose config -q
+# ---------------------------------------------------------------------------
+name: workflow-builder
+
+# Variables communes au backend et au job de migration.
+x-backend-env: &backend-env
+  DB_HOST: postgres
+  DB_PORT: "5432"
+  DB_USER: ${POSTGRES_USER:-workflow}
+  DB_PASSWORD: ${POSTGRES_PASSWORD:-change-me}
+  DB_NAME: ${POSTGRES_DB:-workflowdb}
+  PORT: "3001"
+
+services:
+  postgres:
+    image: postgres:15
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-workflowdb}
+      POSTGRES_USER: ${POSTGRES_USER:-workflow}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-change-me}
+    ports:
+      - "${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      # $$ évite l'interpolation par Compose : les variables sont lues DANS le conteneur.
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+    restart: unless-stopped
+
+  # Job one-shot : applique les migrations Drizzle avant de démarrer l'API.
+  migrate:
+    build:
+      context: ./backend
+    environment: *backend-env
+    command: ["node", "migrate.js"]
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: "no"
+
+  backend:
+    build:
+      context: ./backend
+    environment: *backend-env
+    ports:
+      - "${BACKEND_PORT:-3001}:3001"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+    # La HEALTHCHECK de l'image backend est réutilisée.
+    restart: unless-stopped
+
+  frontend:
+    build:
+      context: ./frontend
+    ports:
+      - "${FRONTEND_PORT:-8080}:8080"
+    depends_on:
+      backend:
+        condition: service_healthy
+    restart: unless-stopped
+
+volumes:
+  pgdata:
