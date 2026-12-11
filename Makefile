@@ -57,13 +57,13 @@ kubeconfig: ## Génère kubeconfig.jenkins avec l'IP Minikube (fichier ignoré p
 	echo "kubeconfig.jenkins généré (server https://$$IP:8443)."; \
 	echo "Créer dans Jenkins un credential de type 'Secret file' nommé 'kubeconfig'."
 
-hosts: ## Ajoute app.local à /etc/hosts (sudo -n si possible, sinon affiche la commande)
+hosts: ## Ajoute app.test à /etc/hosts (sudo -n si possible, sinon affiche la commande)
 	@IP=$$(minikube ip); \
 	if sudo -n true 2>/dev/null; then \
-	  grep -q 'app.local' /etc/hosts || echo "$$IP app.local" | sudo -n tee -a /etc/hosts >/dev/null; \
-	  echo "app.local -> $$IP (dans /etc/hosts)"; \
+	  grep -q 'app.test' /etc/hosts || echo "$$IP app.test" | sudo -n tee -a /etc/hosts >/dev/null; \
+	  echo "app.test -> $$IP (dans /etc/hosts)"; \
 	else \
-	  echo "Ajouter manuellement : echo '$$IP app.local' | sudo tee -a /etc/hosts"; \
+	  echo "Ajouter manuellement : echo '$$IP app.test' | sudo tee -a /etc/hosts"; \
 	fi
 
 down: ## Arrête CI et Minikube (ne supprime ni volume, ni cluster, ni image)

@@ -13,7 +13,7 @@ metadata:
 spec:
   ingressClassName: nginx
   rules:
-    - host: app.local
+    - host: app.test
       http:
         paths:
           - path: /

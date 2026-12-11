@@ -130,7 +130,11 @@
 
 - **Contexte :** le frontend nginx proxifie déjà `/api` vers le backend ; on peut
   exposer une seule route ou deux.
-- **Option choisie :** Ingress unique `app.local/ → service frontend:80`.
+- **Option choisie :** Ingress unique `app.test/ → service frontend:80`.
+- **Note exécution :** le domaine `.local` a été abandonné au profit de `.test`
+  car `nsswitch.conf` route `.local` vers `mdns_minimal` (qui répond NOTFOUND
+  et empêche la lecture de `/etc/hosts` sur cette machine) ; `.test` est réservé
+  par l'IANA et se résout via `/etc/hosts`.
 - **Alternatives :** route `/api → backend:3001` dans l'Ingress (duplique le
   proxy nginx, mais utile si on se passe du frontend).
 - **Recommandation :** conserver la route unique ; c'est plus simple et cela

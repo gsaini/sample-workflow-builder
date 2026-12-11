@@ -9,7 +9,7 @@ Manifests YAML simples (sans Helm ni Kustomize) pour le namespace `app`.
 | `postgres.yaml` | Service + StatefulSet + `volumeClaimTemplates` (PVC 1Gi) |
 | `backend.yaml` | Deployment (2 replicas) + Service `backend:3001` |
 | `frontend.yaml` | Deployment (2 replicas) + Service `frontend:80` |
-| `ingress.yaml` | Ingress `app.local`, `ingressClassName: nginx` |
+| `ingress.yaml` | Ingress `app.test`, `ingressClassName: nginx` |
 | `optional/hpa.yaml` | HPA CPU 2→5 replicas (metrics-server requis) |
 
 ## Ordre d'application
