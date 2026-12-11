@@ -45,11 +45,19 @@ grafana:
   adminPassword: admin
   resources:
     requests:
-      cpu: 50m
-      memory: 128Mi
-    limits:
-      cpu: 200m
+      cpu: 100m
       memory: 256Mi
+    limits:
+      cpu: 500m
+      memory: 512Mi
+  # Le premier démarrage de Grafana (enregistrement des plugins, migrations
+  # SQLite) dépasse 2 min sur Minikube ; sans marge la liveness probe tue le
+  # conteneur avant qu'il n'écoute sur :3000.
+  livenessProbe:
+    initialDelaySeconds: 120
+    failureThreshold: 20
+  readinessProbe:
+    timeoutSeconds: 5
   persistence:
     enabled: false
 
