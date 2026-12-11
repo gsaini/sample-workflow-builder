@@ -280,7 +280,7 @@ l'utilisateur sans son accord ; ne jamais faire `docker system prune`).
 |---|---|---|---|---|
 | M1 | Release installée | `helm -n monitoring list` | `mon` `deployed` | [ ] |
 | M2 | Pods monitoring | `kubectl -n monitoring get pods` | Prometheus, Grafana, Alertmanager, Node Exporter Running | [ ] |
-| M3 | Cibles backend UP | `kubectl -n monitoring port-forward svc/mon-kube-prometheus-prometheus 9090:9090` puis query `up{job="backend"}` | valeur `1` pour 2 pods | [ ] |
+| M3 | Cibles backend UP | `kubectl -n monitoring port-forward svc/mon-kube-prometheus-stack-prometheus 9090:9090` puis query `up{job="backend"}` | valeur `1` pour 2 pods | [ ] |
 | M4 | ServiceMonitor | `kubectl -n monitoring get servicemonitor backend -o yaml` | `release: mon`, `namespaceSelector: app` | [ ] |
 | M5 | Node Exporter | query `node_cpu_seconds_total` | séries non vides | [ ] |
 | M6 | Dashboards | `kubectl -n monitoring port-forward svc/mon-grafana 3000:80` (admin/admin) | dashboards Kubernetes visibles, métriques app | [ ] |
