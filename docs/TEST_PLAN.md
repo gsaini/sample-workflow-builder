@@ -21,7 +21,7 @@
 
 ```
                          ┌──────────────────────────────┐
-   navigateur  ────────▶ │ Ingress NGINX (app.local)    │
+   navigateur  ────────▶ │ Ingress NGINX (app.test)    │
                          └──────────────┬───────────────┘
                                         │ /
                          ┌──────────────▼───────────────┐
@@ -109,13 +109,13 @@ make minikube-up
 addons `enabled`. Le réseau Docker `minikube` existe :
 `docker network ls | grep minikube`.
 
-### Étape 2.3 — Résolution de app.local
+### Étape 2.3 — Résolution de app.test
 
 ```bash
 make hosts
-# ou : echo "$(minikube ip) app.local" | sudo tee -a /etc/hosts
+# ou : echo "$(minikube ip) app.test" | sudo tee -a /etc/hosts
 ```
-**Attendu :** `getent hosts app.local` renvoie l'IP Minikube.
+**Attendu :** `getent hosts app.test` renvoie l'IP Minikube.
 
 ### Étape 2.4 — Images applicatives
 
@@ -156,7 +156,7 @@ Vérification rapide :
 kubectl -n app get pods,svc,ingress,pvc
 ```
 **Attendu :** 5 pods `Running` (2 backend, 2 frontend, 1 postgres), PVC `Bound`,
-Ingress `app` avec `app.local`.
+Ingress `app` avec `app.test`.
 
 ### Étape 2.6 — Monitoring
 
@@ -186,8 +186,8 @@ contenant ce fichier (voir §6).
 ### Étape 2.8 — Accès à l'application
 
 ```bash
-curl -I http://app.local/
-curl -s http://app.local/api/workflows
+curl -I http://app.test/
+curl -s http://app.test/api/workflows
 ```
 **Attendu :** `200 OK` + HTML React ; puis un JSON (liste, éventuellement `[]`).
 
@@ -228,8 +228,8 @@ l'utilisateur sans son accord ; ne jamais faire `docker system prune`).
 | K3 | PVC base | `kubectl -n app get pvc` | `data-postgres-0` `Bound` | [ ] |
 | K4 | Migration initContainer | `kubectl -n app logs deploy/backend -c migrate` | `Migrations applied successfully!` | [ ] |
 | K5 | Endpoints | `kubectl -n app get endpoints` | backend/frontend/postgres non vides | [ ] |
-| K6 | Ingress | `kubectl -n app get ingress app` | host `app.local`, classe `nginx` | [ ] |
-| K7 | Accès Ingress | `curl -H 'Host: app.local' http://$(minikube ip)/` | HTTP 200 HTML | [ ] |
+| K6 | Ingress | `kubectl -n app get ingress app` | host `app.test`, classe `nginx` | [ ] |
+| K7 | Accès Ingress | `curl -H 'Host: app.test' http://$(minikube ip)/` | HTTP 200 HTML | [ ] |
 | K8 | Probes configurées | `kubectl -n app describe pod -l app=backend \| grep -i probe` | readiness + liveness `/healthz` | [ ] |
 | K9 | Non-root pods | `kubectl -n app exec deploy/backend -- id -u` | `1000` | [ ] |
 | K10 | Scale manuel | `kubectl -n app scale deploy/backend --replicas=4` puis `kubectl -n app get pods -l app=backend` | 4 pods Running | [ ] |
@@ -302,7 +302,7 @@ l'utilisateur sans son accord ; ne jamais faire `docker system prune`).
 | F1 | `docker compose config -q` et YAML valides | [ ] | [ ] |
 | F2 | Stack Compose démarre, healthchecks verts, `/api` proxifié | [ ] | [ ] |
 | F3 | Tous les pods `app` Ready, PVC Bound | [ ] | [ ] |
-| F4 | Ingress `app.local` répond | [ ] | [ ] |
+| F4 | Ingress `app.test` répond | [ ] | [ ] |
 | F5 | Rolling update sans coupure + rollback OK | [ ] | [ ] |
 | F6 | Auto-réparation après suppression d'un pod | [ ] | [ ] |
 | F7 | Pipeline Jenkins : tous les stages verts sur `main` | [ ] | [ ] |
@@ -324,7 +324,7 @@ l'utilisateur sans son accord ; ne jamais faire `docker system prune`).
 | Compose CI : `network minikube declared as external but not found` | Minikube pas démarré | `make minikube-up` avant `make ci-up` ; vérifier `docker network ls` |
 | `--volumes-from jenkins` : conteneur introuvable | `container_name` modifié ou Jenkins arrêté | garder `container_name: jenkins`, `docker ps` |
 | Jenkins ne déploie pas : `connection refused 127.0.0.1:8443` | kubeconfig pointe vers localhost | régénérer : `make kubeconfig` (`https://<minikube ip>:8443`) |
-| `app.local` ne répond pas | entrée `/etc/hosts` absente | `make hosts` ou `curl -H 'Host: app.local' http://$(minikube ip)/` |
+| `app.test` ne répond pas | entrée `/etc/hosts` absente | `make hosts` ou `curl -H 'Host: app.test' http://$(minikube ip)/` |
 | Ingress sans adresse / 404 | addon ingress pas prêt | `minikube addons enable ingress` puis attendre le pod controller |
 | SonarQube redémarre en boucle | `vm.max_map_count` trop bas | `echo 'vm.max_map_count=262144' \| sudo tee /etc/sysctl.d/99-sonar.conf && sudo sysctl --system` |
 | Pod backend `CrashLoopBackOff` | DB pas prête / secret / migration | `kubectl -n app logs deploy/backend -c migrate`, vérifier secret et StatefulSet |
@@ -333,6 +333,8 @@ l'utilisateur sans son accord ; ne jamais faire `docker system prune`).
 | Docker Hub `429 Too Many Requests` | limite de pulls anonymous/free | `docker login` avec un PAT, attendre, ou compte payant |
 | Gitleaks faux positif | motif ressemblant à un secret | `.gitleaksignore` ciblé, après vérification manuelle |
 | Init migration en boucle | Postgres pas prêt ou mauvais mot de passe | vérifier `kubectl -n app get pods`, le secret `postgres-secret` |
+| Migration : `multiple default values specified for column "position_x"` | `serial` + `default(0)` dans le schéma Drizzle (corrigé en `integer`) | reconstruire l'image backend après correction, puis supprimer les pods backend |
+| `DELETE /api/workflows/:id` → 500 avec contrainte FK `steps_workflow_id_workflows_id_fk` | bug applicatif préexistant : FK sans `ON DELETE CASCADE` | hors périmètre pipeline ; supprimer d'abord les steps/connections ou ajouter `onDelete: 'cascade'` |
 | `kubectl apply` : images `ImagePullBackOff` | images non poussées / HUB différent | pousser les images et `kubectl set image` avec le bon `<HUB>` |
 
 ---
@@ -354,7 +356,7 @@ sudo sysctl --system
 sudo pacman -S --needed docker docker-compose kubectl minikube helm git make
 
 # 3) Entrée /etc/hosts (si `make hosts` n'a pas pu écrire)
-echo "$(minikube ip) app.local" | sudo tee -a /etc/hosts
+echo "$(minikube ip) app.test" | sudo tee -a /etc/hosts
 
 # 4) Groupe docker (si nécessaire) puis reconnexion de session
 sudo usermod -aG docker "$USER"

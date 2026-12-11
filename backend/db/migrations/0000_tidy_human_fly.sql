@@ -25,8 +25,8 @@ CREATE TABLE "steps" (
 	"name" varchar(256) DEFAULT 'Unnamed Step' NOT NULL,
 	"type" varchar(256) NOT NULL,
 	"config" jsonb DEFAULT '{}' NOT NULL,
-	"position_x" serial DEFAULT 0 NOT NULL,
-	"position_y" serial DEFAULT 0 NOT NULL,
+	"position_x" integer DEFAULT 0 NOT NULL,
+	"position_y" integer DEFAULT 0 NOT NULL,
 	"created_at" timestamp DEFAULT now() NOT NULL,
 	"updated_at" timestamp DEFAULT now() NOT NULL
 );

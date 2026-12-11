@@ -1,4 +1,4 @@
-import { pgTable, serial, text, varchar, timestamp, jsonb } from 'drizzle-orm/pg-core';
+import { pgTable, serial, integer, text, varchar, timestamp, jsonb } from 'drizzle-orm/pg-core';
 
 export const workflows = pgTable('workflows', {
   id: serial('id').primaryKey(),
@@ -13,8 +13,8 @@ export const steps = pgTable('steps', {
   name: varchar('name', { length: 256 }).default('Unnamed Step').notNull(), // Added name for the step
   type: varchar('type', { length: 256 }).notNull(), // e.g., 'llm', 'data_loader', 'output_parser'
   config: jsonb('config').default('{}').notNull(), // Store step-specific configuration
-  positionX: serial('position_x').default(0).notNull(),
-  positionY: serial('position_y').default(0).notNull(),
+  positionX: integer('position_x').default(0).notNull(),
+  positionY: integer('position_y').default(0).notNull(),
   createdAt: timestamp('created_at').defaultNow().notNull(),
   updatedAt: timestamp('updated_at').defaultNow().notNull(),
 });

@@ -217,14 +217,14 @@
         },
         "position_x": {
           "name": "position_x",
-          "type": "serial",
+          "type": "integer",
           "primaryKey": false,
           "notNull": true,
           "default": 0
         },
         "position_y": {
           "name": "position_y",
-          "type": "serial",
+          "type": "integer",
           "primaryKey": false,
           "notNull": true,
           "default": 0
