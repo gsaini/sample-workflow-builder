@@ -2,7 +2,7 @@
 
 > Application 3-tiers (**React + Node/Express + PostgreSQL**) conteneurisée,
 > déployée sur **Minikube**, livrée par un pipeline **Jenkins** et supervisée
-> par **Prometheus / Grafana / Alertmanager**.
+> par **Prometheus / Grafana**.
 
 ---
 
@@ -32,7 +32,6 @@ echo "$(minikube ip) app.test" | sudo tee -a /etc/hosts
 | Jenkins | <http://localhost:8081> | admin créé au 1er lancement |
 | Grafana | `kubectl -n monitoring port-forward svc/mon-grafana 3000:80` → <http://localhost:3000> | `admin` / `admin` |
 | Prometheus | `kubectl -n monitoring port-forward svc/mon-kube-prometheus-stack-prometheus 9090:9090` → <http://localhost:9090> | — |
-| Alertmanager | `kubectl -n monitoring port-forward svc/mon-kube-prometheus-stack-alertmanager 9093:9093` → <http://localhost:9093> | — |
 | Dashboard K8s | `minikube dashboard` | — |
 | Docker Hub | <https://hub.docker.com> | compte `achraf-kaou` (ou le vôtre) |
 
@@ -136,7 +135,6 @@ Prometheus/Grafana. Le Lab 4 (Azure App Service) est remplacé ici par un
 | **Jenkins** | automatiser tests → build → push → deploy | CI/CD | `Jenkinsfile`, `ci/Dockerfile`, `ci/plugins.txt`, `ci/docker-compose.yml` | <http://localhost:8081> |
 | **Prometheus** | collecter les métriques de l'app et du cluster | scrape `/metrics` toutes les 30 s | `monitoring/servicemonitor-backend.yaml`, `monitoring/values.yaml`, endpoint `/metrics` dans `backend/index.js` | <http://localhost:9090> |
 | **Grafana** | visualiser les métriques | dashboards Kubernetes + app | `monitoring/values.yaml` (release `mon`, admin, ressources) | <http://localhost:3000> |
-| **Alertmanager** | router les alertes | alertes Prometheus | `monitoring/prometheusrule.yaml` (`BackendDown`, `BackendHigh5xxRate`) | <http://localhost:9093> |
 | **Node Exporter** | métriques de la machine hôte | CPU/RAM/disque/réseau | activé dans `monitoring/values.yaml` | Prometheus (requêtes) |
 
 ### Extraits à montrer pendant la présentation

@@ -5,7 +5,7 @@
 #     -n monitoring --create-namespace -f monitoring/values.yaml
 #
 # Objectif : ressources modestes adaptées à Minikube (4 CPU / 6 Go).
-# Alertmanager et Node Exporter restent ACTIVÉS (exigence du projet).
+# Node Exporter reste ACTIVÉ ; Alertmanager est désactivé (non utilisé).
 # Les dashboards Grafana par défaut restent disponibles.
 
 prometheus:
@@ -28,16 +28,8 @@ prometheus:
     storageSpec: {}
 
 alertmanager:
-  enabled: true
-  alertmanagerSpec:
-    resources:
-      requests:
-        cpu: 50m
-        memory: 64Mi
-      limits:
-        cpu: 200m
-        memory: 128Mi
-    storage: {}
+  # Désactivé : les alertes Prometheus restent visibles dans l'UI Prometheus.
+  enabled: false
 
 grafana:
   enabled: true

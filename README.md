@@ -5,7 +5,7 @@
 Ce dépôt contient un pipeline **DevOps** académique et réutilisable :
 conteneurisation (Docker/Compose), déploiement 3-tiers sur **Kubernetes
 (Minikube)**, CI/CD **Jenkins** (tests, build, push, déploiement) et
-monitoring **Prometheus/Grafana/Alertmanager**.
+monitoring **Prometheus/Grafana**.
 
 - **Démarrage rapide :** `make help`, puis `make prereqs`, `make minikube-up`,
   `make ci-up`.

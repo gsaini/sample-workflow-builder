@@ -47,7 +47,7 @@
    Jenkins (conteneur, :8081) ── Tests ─ Build
      ─ Push Docker Hub (main) ─ Deploy kubectl (main)
    Monitoring : kube-prometheus-stack (release "mon", ns "monitoring")
-     ─ Prometheus + Alertmanager + Grafana + Node Exporter
+     ─ Prometheus + Grafana + Node Exporter
 ```
 
 ### 1.2 Composants et ports
@@ -161,7 +161,7 @@ make monitoring-up
 # kubectl apply -f monitoring/servicemonitor-backend.yaml monitoring/prometheusrule.yaml
 ```
 **Attendu :** `helm -n monitoring list` affiche `mon`, pods Prometheus,
-Alertmanager, Grafana, Node Exporter `Running`.
+Grafana, Node Exporter `Running`.
 
 ### Étape 2.7 — Kubeconfig pour Jenkins
 
@@ -251,12 +251,12 @@ l'utilisateur sans son accord ; ne jamais faire `docker system prune`).
 > Toujours revenir à l'état initial après chaque test négatif (revert du
 > commit ou suppression de la branche jetable). Aucun `git push --force`.
 
-### 3.5 Prometheus / Grafana / Alertmanager
+### 3.5 Prometheus / Grafana
 
 | ID | Objectif | Commande | Résultat attendu | Fait |
 |---|---|---|---|---|
 | M1 | Release installée | `helm -n monitoring list` | `mon` `deployed` | [ ] |
-| M2 | Pods monitoring | `kubectl -n monitoring get pods` | Prometheus, Grafana, Alertmanager, Node Exporter Running | [ ] |
+| M2 | Pods monitoring | `kubectl -n monitoring get pods` | Prometheus, Grafana, Node Exporter Running | [ ] |
 | M3 | Cibles backend UP | `kubectl -n monitoring port-forward svc/mon-kube-prometheus-stack-prometheus 9090:9090` puis query `up{job="backend"}` | valeur `1` pour 2 pods | [ ] |
 | M4 | ServiceMonitor | `kubectl -n monitoring get servicemonitor backend -o yaml` | `release: mon`, `namespaceSelector: app` | [ ] |
 | M5 | Node Exporter | query `node_cpu_seconds_total` | séries non vides | [ ] |
