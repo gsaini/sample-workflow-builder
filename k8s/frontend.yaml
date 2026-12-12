@@ -1,5 +1,4 @@
-# Frontend nginx non-root. Le Service expose le port 80 (nommé http) et
-# pointe vers le port 8080 du conteneur (nommé http).
+
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -74,9 +73,11 @@ metadata:
   labels:
     app: frontend
 spec:
+  type: NodePort
   selector:
     app: frontend
   ports:
     - name: http
       port: 80
       targetPort: http
+      nodePort: 30080

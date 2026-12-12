@@ -7,10 +7,8 @@ Manifests YAML simples (sans Helm ni Kustomize) pour le namespace `app`.
 | `namespace.yaml` | Namespace `app` |
 | `secret.example.yaml` | Secret `postgres-secret` (valeurs d'exemple) |
 | `postgres.yaml` | Service + StatefulSet + `volumeClaimTemplates` (PVC 1Gi) |
-| `backend.yaml` | Deployment (2 replicas) + Service `backend:3001` |
-| `frontend.yaml` | Deployment (2 replicas) + Service `frontend:80` |
-| `ingress.yaml` | Ingress `app.test`, `ingressClassName: nginx` |
-| `optional/hpa.yaml` | HPA CPU 2→5 replicas (metrics-server requis) |
+| `backend.yaml` | Deployment (2 replicas, RollingUpdate) + Service `backend:3001` |
+| `frontend.yaml` | Deployment (2 replicas) + Service NodePort `frontend:30080` |
 
 ## Ordre d'application
 
@@ -19,12 +17,21 @@ kubectl apply -f k8s/namespace.yaml
 kubectl apply -f k8s/secret.example.yaml   # ou k8s/secret.yaml avec un vrai mot de passe
 kubectl apply -f k8s/postgres.yaml
 kubectl -n app rollout status statefulset/postgres --timeout=120s
-kubectl apply -f k8s/backend.yaml -f k8s/frontend.yaml -f k8s/ingress.yaml
+kubectl apply -f k8s/backend.yaml -f k8s/frontend.yaml
 kubectl -n app rollout status deploy/backend --timeout=120s
 kubectl -n app rollout status deploy/frontend --timeout=120s
 ```
 
 Le `Makefile` (`make k8s-apply`) enchaîne ces commandes.
+
+## Accès à l'application
+
+Pas d'Ingress : le Service frontend est exposé en NodePort sur le port 30080.
+Minikube fournit l'URL complète (IP + port) :
+
+```bash
+minikube service frontend -n app --url
+```
 
 ## Gestion des migrations de base
 
@@ -53,7 +60,6 @@ que les migrations tournent avec exactement le code déployé.
 
 ## Images
 
-Les manifests référencent `<DOCKERHUB_USER>/backend` et
-`<DOCKERHUB_USER>/frontend` avec le tag `latest` (remplacé par le tag `SHA`
-court lors du déploiement Jenkins via `kubectl set image`). Remplacer
-`achraf-kaou` si votre compte Docker Hub diffère.
+Les manifests référencent `achrafkaou1/backend` et `achrafkaou1/frontend` avec le tag
+`latest` (remplacé par le tag `SHA` court lors du déploiement Jenkins via
+`kubectl set image`).

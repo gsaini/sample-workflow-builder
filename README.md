@@ -4,19 +4,15 @@
 
 Ce dépôt contient un pipeline **DevOps** académique et réutilisable :
 conteneurisation (Docker/Compose), déploiement 3-tiers sur **Kubernetes
-(Minikube)**, CI/CD **Jenkins** (tests, build, push, déploiement) et
-monitoring **Prometheus/Grafana**.
+(Minikube)**, CI/CD **Jenkins** (tests, build, push, déploiement).
 
-- **Démarrage rapide :** `make help`, puis `make prereqs`, `make minikube-up`,
-  `make ci-up`.
-- **Guide complet (architecture, ordre d'exécution, tests, dépannage) :**
-  [`docs/TEST_PLAN.md`](docs/TEST_PLAN.md)
-- **Choix et ambiguïtés :** [`DECISIONS.md`](DECISIONS.md)
+- **Démarrage rapide :** `make minikube-up`, `make k8s-apply`, `make ci-up`,
+  `make status`.
+- **Guide Lab 5 (lancement, Jenkins, démos) :** [`RECAP.md`](RECAP.md)
 - **Kubernetes :** [`k8s/README.md`](k8s/README.md)
 
-> Les commandes du plan de test n'ont pas été exécutées lors de la génération
-> (vérifications statiques uniquement). Voir la section « À exécuter
-> manuellement » du plan de test.
+> Seules des vérifications **statiques** ont été faites pour ce lab
+> (YAML, Compose, scripts). Les démos se lancent avec les cibles du `Makefile`.
 
 ---
 

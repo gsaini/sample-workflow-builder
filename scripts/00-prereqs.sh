@@ -39,13 +39,7 @@ else
   fail "docker compose. Installer : sudo pacman -S --needed docker-compose"
   MISSING=1
 fi
-# Helm sert uniquement au monitoring (kube-prometheus-stack).
-if command -v helm >/dev/null 2>&1; then
-  ok "helm ($(helm version --short 2>/dev/null || echo présent))"
-else
-  warn "helm absent : nécessaire seulement pour l'étape monitoring (pacman -S helm)"
-fi
-# Node/npm sont utiles pour npm install --package-lock-only sur la machine hôte.
+# Node/npm sont utilisés par le pipeline Jenkins (image ci/Dockerfile).
 if command -v node >/dev/null 2>&1; then
   ok "node ($(node --version))"
 else

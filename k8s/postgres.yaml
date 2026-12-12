@@ -1,4 +1,3 @@
-# Service "postgres" : nom DNS stable utilisé par le backend (DB_HOST=postgres).
 apiVersion: v1
 kind: Service
 metadata:
@@ -13,9 +12,7 @@ spec:
     - name: postgres
       port: 5432
       targetPort: postgres
-  # Pas de type: LoadBalancer — la base reste interne au cluster.
 ---
-# StatefulSet : identité réseau/stockage stable, adapté à une base de données.
 apiVersion: apps/v1
 kind: StatefulSet
 metadata:

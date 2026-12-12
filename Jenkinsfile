@@ -1,4 +1,4 @@
-pipeline {
+/pipeline {
   agent any
 
   options {
@@ -8,28 +8,24 @@ pipeline {
   }
 
   environment {
-    // Remplacer par votre compte Docker Hub si différent.
     HUB   = 'achrafkaou1'
     // Tag = 7 premiers caractères du SHA Git (traçabilité image <-> commit).
     TAG   = "${env.GIT_COMMIT ? env.GIT_COMMIT.substring(0, 7) : 'local'}"
     IMG_B = "${HUB}/backend:${TAG}"
     IMG_F = "${HUB}/frontend:${TAG}"
-    // $WORKSPACE doit rester littéral : il est résolu par le shell du conteneur.
-    RUN   = 'docker run --rm --volumes-from jenkins -w $WORKSPACE'
   }
 
   stages {
-    stage('Tests backend') {
+    stage('Tests') {
       steps {
-        // Node 22 = version utilisée par l'image backend (require(ESM)).
-        sh "${RUN} node:22-alpine sh -c 'cd backend && npm ci && npm test'"
+        sh 'cd backend && npm ci && npm test'
       }
     }
 
-    stage('Build images') {
+    stage('Build') {
       steps {
-        sh "docker build -t ${IMG_B} backend"
-        sh "docker build -t ${IMG_F} frontend"
+        sh "docker build -t ${IMG_B} -t ${HUB}/backend:latest backend"
+        sh "docker build -t ${IMG_F} -t ${HUB}/frontend:latest frontend"
       }
     }
 
@@ -39,15 +35,11 @@ pipeline {
       }
       steps {
         withCredentials([usernamePassword(credentialsId: 'dockerhub', usernameVariable: 'DOCKER_USER', passwordVariable: 'DOCKER_PASS')]) {
-          // Guillemets simples : $DOCKER_PASS/$IMG_B sont résolus par le shell.
+          // Guillemets simples : les variables sont résolues par le shell.
           sh '''
             echo "$DOCKER_PASS" | docker login -u "$DOCKER_USER" --password-stdin
             docker push "$IMG_B"
             docker push "$IMG_F"
-            # "latest" sert d'image par défaut aux manifests (initContainer
-            # de migration notamment). On le maintient aligné sur la branche main.
-            docker tag "$IMG_B" "$HUB/backend:latest"
-            docker tag "$IMG_F" "$HUB/frontend:latest"
             docker push "$HUB/backend:latest"
             docker push "$HUB/frontend:latest"
           '''
@@ -60,13 +52,10 @@ pipeline {
         branch 'main'
       }
       steps {
-        // Le kubeconfig est fourni par le credential "file" et pointe vers
-        // l'API Minikube (https://<minikube ip>:8443), pas 127.0.0.1.
+        // Le kubeconfig pointe vers l'API Minikube (https://<minikube ip>:8443).
         withCredentials([file(credentialsId: 'kubeconfig', variable: 'KUBECONFIG_FILE')]) {
           sh '''
             export KUBECONFIG="$KUBECONFIG_FILE"
-            # On met à jour le conteneur applicatif ET l'initContainer de
-            # migration : les migrations doivent tourner avec le code déployé.
             kubectl -n app set image deployment/backend migrate="$IMG_B" backend="$IMG_B"
             kubectl -n app set image deployment/frontend frontend="$IMG_F"
             kubectl -n app rollout status deployment/backend --timeout=120s

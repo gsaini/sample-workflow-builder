@@ -1,6 +1,4 @@
-# Backend : 2 replicas pour démontrer un rolling update sans coupure.
-# Les migrations tournent dans un initContainer (voir plus bas) : le conteneur
-# applicatif ne démarre qu'une fois le schéma appliqué.
+
 apiVersion: apps/v1
 kind: Deployment
 metadata:

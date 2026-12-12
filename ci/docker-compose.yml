@@ -1,10 +1,9 @@
 # ---------------------------------------------------------------------------
 # CI locale : Jenkins.
 # - Jenkins rejoint les réseaux "cinet" (interne CI) et "minikube"
-#   (créé par Minikube) pour pouvoir déployer.
-# - container_name: jenkins est OBLIGATOIRE : le Jenkinsfile utilise
-#   `docker run --volumes-from jenkins` pour retrouver le workspace.
-# - user: root pour lire /var/run/docker.sock et faire --volumes-from.
+#   (créé par Minikube) pour pouvoir joindre l'API Kubernetes.
+# - user: root pour lire /var/run/docker.sock.
+# - node, npm, docker et kubectl sont installés dans l'image ci/Dockerfile.
 # ---------------------------------------------------------------------------
 name: workflow-ci
 
