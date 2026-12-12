@@ -1,5 +1,5 @@
 # ---------------------------------------------------------------------------
-# CI locale : Jenkins + SonarQube optionnel.
+# CI locale : Jenkins.
 # - Jenkins rejoint les réseaux "cinet" (interne CI) et "minikube"
 #   (créé par Minikube) pour pouvoir déployer.
 # - container_name: jenkins est OBLIGATOIRE : le Jenkinsfile utilise
@@ -21,47 +21,12 @@ services:
       # Docker-outside-of-Docker : les builds/scan tournent sur le démon hôte.
       - /var/run/docker.sock:/var/run/docker.sock
     networks:
-      - cinet
-      - minikube
-    restart: unless-stopped
-
-  # --- Optionnels : profils "sonar" (docker compose --profile sonar up) ------
-  sonarqube:
-    image: sonarqube:community
-    profiles: ["sonar"]
-    depends_on:
-      sonar-db:
-        condition: service_healthy
-    environment:
-      SONAR_JDBC_URL: jdbc:postgresql://sonar-db:5432/sonar
-      SONAR_JDBC_USERNAME: sonar
-      SONAR_JDBC_PASSWORD: sonar
-    ports:
-      - "9000:9000"
-    volumes:
-      - sonarqube_data:/opt/sonarqube/data
-      - sonarqube_extensions:/opt/sonarqube/extensions
-      - sonarqube_logs:/opt/sonarqube/logs
-    networks:
-      - cinet
-    restart: unless-stopped
-
-  sonar-db:
-    image: postgres:15
-    profiles: ["sonar"]
-    environment:
-      POSTGRES_DB: sonar
-      POSTGRES_USER: sonar
-      POSTGRES_PASSWORD: sonar
-    volumes:
-      - sonar_db:/var/lib/postgresql/data
-    healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U sonar -d sonar"]
-      interval: 10s
-      timeout: 5s
-      retries: 5
-    networks:
-      - cinet
+      cinet:
+      # IP fixe : 192.168.49.2 est réservé au conteneur "minikube".
+      # Sans cela, au redémarrage Jenkins peut prendre .2 avant minikube
+      # et `minikube start` échoue avec "Address already in use".
+      minikube:
+        ipv4_address: 192.168.49.3
     restart: unless-stopped
 
 networks:
@@ -75,7 +40,3 @@ networks:
 
 volumes:
   jenkins_home:
-  sonarqube_data:
-  sonarqube_extensions:
-  sonarqube_logs:
-  sonar_db:

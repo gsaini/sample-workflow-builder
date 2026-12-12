@@ -2,7 +2,7 @@
 // Jenkinsfile déclaratif — prévu pour un job Multibranch Pipeline.
 //
 // Philosophie :
-// - les outils de scan (gitleaks, hadolint, trivy, sonar) tournent en
+// - les outils de scan (gitleaks, hadolint, trivy) tournent en
 //   conteneurs jetables : rien à installer sur l'agent ;
 // - les conteneurs qui ont besoin du workspace utilisent --volumes-from jenkins
 //   (d'où le container_name obligatoire dans ci/docker-compose.yml) ;
@@ -16,14 +16,6 @@ pipeline {
     timestamps()
     buildDiscarder(logRotator(numToKeepStr: '20'))
     timeout(time: 30, unit: 'MINUTES')
-  }
-
-  parameters {
-    booleanParam(
-      name: 'RUN_SONAR',
-      defaultValue: false,
-      description: 'Exécuter l analyse SonarQube (nécessite le profil sonar démarré)'
-    )
   }
 
   environment {
@@ -71,18 +63,6 @@ pipeline {
         // Le cache évite de re-télécharger la base de vulnérabilités.
         sh "docker run --rm -v /var/run/docker.sock:/var/run/docker.sock -v trivy-cache:/root/.cache/trivy aquasec/trivy:latest image --severity HIGH,CRITICAL --exit-code 1 ${IMG_B}"
         sh "docker run --rm -v /var/run/docker.sock:/var/run/docker.sock -v trivy-cache:/root/.cache/trivy aquasec/trivy:latest image --severity HIGH,CRITICAL --exit-code 1 ${IMG_F}"
-      }
-    }
-
-    stage('SonarQube (optionnel)') {
-      when {
-        expression { params.RUN_SONAR }
-      }
-      steps {
-        withCredentials([string(credentialsId: 'sonar-token', variable: 'SONAR_TOKEN')]) {
-          // -e SONAR_TOKEN sans valeur : le conteneur hérite de la variable du shell.
-          sh "${RUN} --network cinet -e SONAR_HOST_URL=http://sonarqube:9000 -e SONAR_TOKEN sonarsource/sonar-scanner-cli -Dsonar.qualitygate.wait=true"
-        }
       }
     }
 

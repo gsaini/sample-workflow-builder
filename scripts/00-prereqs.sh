@@ -67,24 +67,6 @@ else
   warn "Exécuter : sudo usermod -aG docker \$USER  puis se RECONNECTER (newgrp docker)."
 fi
 
-log "Vérification de vm.max_map_count (requis par SonarQube/Elasticsearch)"
-CURRENT_MAP=$(sysctl -n vm.max_map_count 2>/dev/null || echo 0)
-if [ "${CURRENT_MAP:-0}" -ge 262144 ] 2>/dev/null; then
-  ok "vm.max_map_count=$CURRENT_MAP"
-else
-  warn "vm.max_map_count=$CURRENT_MAP (< 262144)."
-  # Écriture persistante uniquement si sudo -n fonctionne (pas de mot de passe interactif).
-  if sudo -n true 2>/dev/null; then
-    log "Application persistante de vm.max_map_count=262144"
-    echo 'vm.max_map_count=262144' | sudo -n tee /etc/sysctl.d/99-sonar.conf >/dev/null
-    sudo -n sysctl --system >/dev/null
-    ok "vm.max_map_count=$(sysctl -n vm.max_map_count)"
-  else
-    warn "sudo -n indisponible (mot de passe requis)."
-    warn "À exécuter manuellement : echo 'vm.max_map_count=262144' | sudo tee /etc/sysctl.d/99-sonar.conf && sudo sysctl --system"
-  fi
-fi
-
 echo
 if [ "$MISSING" -eq 1 ]; then
   fail "Des outils obligatoires sont manquants (voir ci-dessus)."

@@ -11,7 +11,7 @@ MONITORING_NAME  := mon
 
 .DEFAULT_GOAL := help
 
-.PHONY: help prereqs minikube-up ci-up ci-sonar-up k8s-apply monitoring-up kubeconfig hosts down
+.PHONY: help prereqs minikube-up images ci-up k8s-apply monitoring-up kubeconfig hosts down
 
 help: ## Affiche cette aide
 	@grep -E '^[a-zA-Z0-9_-]+:.*?## ' $(MAKEFILE_LIST) | \
@@ -25,13 +25,14 @@ minikube-up: ## Démarre Minikube (docker, 4 CPU/6 Go) + addons ingress et metri
 	minikube addons enable ingress
 	minikube addons enable metrics-server
 
+images: ## Construit backend/frontend dans le Docker de Minikube (secours sans Docker Hub)
+	eval "$$(minikube -p minikube docker-env)" && \
+	docker build -t $(HUB)/backend:latest backend && \
+	docker build -t $(HUB)/frontend:latest frontend
+
 ci-up: ## Démarre Jenkins (réseaux cinet + minikube)
 	$(COMPOSE_CI) up -d --build
 	@echo "Jenkins : http://localhost:8081 (mot de passe initial : docker exec jenkins cat /var/jenkins_home/secrets/initialAdminPassword)"
-
-ci-sonar-up: ## Démarre Jenkins + SonarQube (profil optionnel)
-	$(COMPOSE_CI) --profile sonar up -d --build
-	@echo "SonarQube : http://localhost:9000 (admin/admin au premier lancement)"
 
 k8s-apply: ## Applique les manifests Kubernetes dans le bon ordre
 	kubectl apply -f k8s/namespace.yaml
@@ -67,5 +68,5 @@ hosts: ## Ajoute app.test à /etc/hosts (sudo -n si possible, sinon affiche la c
 	fi
 
 down: ## Arrête CI et Minikube (ne supprime ni volume, ni cluster, ni image)
-	-$(COMPOSE_CI) --profile sonar down
+	-$(COMPOSE_CI) down
 	minikube stop

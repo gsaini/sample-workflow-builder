@@ -45,7 +45,7 @@
 
    Chaîne CI/CD (machine hôte) :
    Jenkins (conteneur, :8081) ── Gitleaks ─ Tests ─ Hadolint ─ Build
-     ─ Trivy ─ [Sonar optionnel] ─ Push Docker Hub (main) ─ Deploy kubectl (main)
+     ─ Trivy ─ Push Docker Hub (main) ─ Deploy kubectl (main)
    Monitoring : kube-prometheus-stack (release "mon", ns "monitoring")
      ─ Prometheus + Alertmanager + Grafana + Node Exporter
 ```
@@ -58,7 +58,6 @@
 | Backend | `3001` | Express 5, `/healthz`, `/metrics` |
 | PostgreSQL | `5432` | image `postgres:15`, volume `pgdata` |
 | Jenkins | `8081` → 8080 | `container_name: jenkins`, user root, socket Docker |
-| SonarQube (option) | `9000` | `sonarqube:community` + `postgres:15` |
 | Prometheus/Grafana | port-forward | Grafana `svc/mon-grafana` |
 
 ### 1.3 Checklist prérequis
@@ -73,14 +72,13 @@
 | P6 | git / make | `git --version && make --version` | versions affichées | [ ] |
 | P7 | Démon Docker actif | `docker info` | pas d'erreur | [ ] |
 | P8 | Utilisateur dans le groupe docker | `id -nG \| grep docker` | `docker` présent | [ ] |
-| P9 | `vm.max_map_count` (Sonar) | `sysctl vm.max_map_count` | `262144` | [ ] |
-| P10 | Outils de scan | — | conteneurs, **rien à installer** | [ ] |
+| P9 | Outils de scan | — | conteneurs, **rien à installer** | [ ] |
 
 Commande unique : `make prereqs` (script `scripts/00-prereqs.sh`, idempotent).
 S'il manque un paquet : `sudo pacman -S --needed <paquet>` (voir §6).
 
-> Note : les outils **Gitleaks, Hadolint, Trivy, sonar-scanner** ne sont jamais
-> installés sur l'hôte ; ils tournent en conteneurs depuis Jenkins.
+> Note : les outils **Gitleaks, Hadolint, Trivy** ne sont jamais installés sur
+> l'hôte ; ils tournent en conteneurs depuis Jenkins.
 
 ---
 
@@ -134,12 +132,11 @@ visibles sur Docker Hub.
 **B. secours locale (sans Docker Hub)** — pour tester K8s sans pipeline :
 
 ```bash
-eval "$(minikube docker-env)"
-docker build -t achraf-kaou/backend:latest backend
-docker build -t achraf-kaou/frontend:latest frontend
-# puis forcer imagePullPolicy déjà à IfNotPresent : les images locales sont utilisées
+make images
+# construit achraf-kaou/backend:latest et achraf-kaou/frontend:latest
+# dans le daemon Docker de Minikube (imagePullPolicy: IfNotPresent)
 ```
-**Attendu :** `docker images | grep achraf-kaou` montre les deux images.
+**Attendu :** les deux images locales sont utilisées par les pods.
 
 ### Étape 2.5 — Déploiement Kubernetes
 
@@ -250,7 +247,6 @@ l'utilisateur sans son accord ; ne jamais faire `docker system prune`).
 | J5 | Trivy | console du stage | aucune vuln HIGH/CRITICAL, exit 0 | [ ] |
 | J6 | Push (main) | Docker Hub | tags `<sha7>` **et** `latest` poussés | [ ] |
 | J7 | Deploy (main) | `kubectl -n app get deploy -o wide` | images backend (conteneur + initContainer `migrate`) et frontend mises à jour, rollout réussi | [ ] |
-| J8 | Sonar (option) | paramètre `RUN_SONAR=true` + profils Sonar | quality gate « Passed » | [ ] |
 
 ### 3.4 Jenkins — tests négatifs (à faire sur une branche jetable)
 
@@ -264,17 +260,7 @@ l'utilisateur sans son accord ; ne jamais faire `docker system prune`).
 > Toujours revenir à l'état initial après chaque test négatif (revert du
 > commit ou suppression de la branche jetable). Aucun `git push --force`.
 
-### 3.5 SonarQube (optionnel)
-
-| ID | Objectif | Commande | Résultat attendu | Fait |
-|---|---|---|---|---|
-| S1 | Stack Sonar | `make ci-sonar-up` | `sonarqube` + `sonar-db` up | [ ] |
-| S2 | UI | `curl -I http://localhost:9000` | HTTP 200 | [ ] |
-| S3 | Token | UI → My Account → Security → Generate Token | token collé dans credential `sonar-token` | [ ] |
-| S4 | Analyse | job avec `RUN_SONAR=true` | rapport projet `workflow-builder`, gate Passed | [ ] |
-| S5 | Persistance | `docker compose -f ci/docker-compose.yml --profile sonar ps` | services `healthy`/`running` | [ ] |
-
-### 3.6 Prometheus / Grafana / Alertmanager
+### 3.5 Prometheus / Grafana / Alertmanager
 
 | ID | Objectif | Commande | Résultat attendu | Fait |
 |---|---|---|---|---|
@@ -309,10 +295,9 @@ l'utilisateur sans son accord ; ne jamais faire `docker system prune`).
 | F8 | Tests négatifs : Gitleaks / Trivy / Tests échouent correctement | [ ] | [ ] |
 | F9 | Une branche non principale ne pousse ni ne déploie | [ ] | [ ] |
 | F10 | Images taguées SHA7 sur Docker Hub | [ ] | [ ] |
-| F11 | SonarQube (option) : quality gate Passed | [ ] | [ ] |
-| F12 | Prometheus cibles UP, Grafana dashboards, alerte BackendDown | [ ] | [ ] |
-| F13 | Node Exporter expose les métriques hôte | [ ] | [ ] |
-| F14 | Aucun secret réel versionné (`.env`, kubeconfig ignorés) | [ ] | [ ] |
+| F11 | Prometheus cibles UP, Grafana dashboards, alerte BackendDown | [ ] | [ ] |
+| F12 | Node Exporter expose les métriques hôte | [ ] | [ ] |
+| F13 | Aucun secret réel versionné (`.env`, kubeconfig ignorés) | [ ] | [ ] |
 
 ---
 
@@ -326,7 +311,6 @@ l'utilisateur sans son accord ; ne jamais faire `docker system prune`).
 | Jenkins ne déploie pas : `connection refused 127.0.0.1:8443` | kubeconfig pointe vers localhost | régénérer : `make kubeconfig` (`https://<minikube ip>:8443`) |
 | `app.test` ne répond pas | entrée `/etc/hosts` absente | `make hosts` ou `curl -H 'Host: app.test' http://$(minikube ip)/` |
 | Ingress sans adresse / 404 | addon ingress pas prêt | `minikube addons enable ingress` puis attendre le pod controller |
-| SonarQube redémarre en boucle | `vm.max_map_count` trop bas | `echo 'vm.max_map_count=262144' \| sudo tee /etc/sysctl.d/99-sonar.conf && sudo sysctl --system` |
 | Pod backend `CrashLoopBackOff` | DB pas prête / secret / migration | `kubectl -n app logs deploy/backend -c migrate`, vérifier secret et StatefulSet |
 | Probes en échec | mauvais port/chemin ou UID non-root | vérifier `/healthz`, `containerPort`, `runAsUser` (backend 1000, frontend 101) |
 | Trivy très lent / erreur DB | téléchargement de la base vulnérabilités | le volume `trivy-cache` conserve le cache ; relancer |
@@ -348,17 +332,13 @@ l'utilisateur sans son accord ; ne jamais faire `docker system prune`).
 `sudo -n` a échoué (mot de passe requis). À exécuter une fois :
 
 ```bash
-# 1) SonarQube uniquement : mémoire virtuelle
-echo 'vm.max_map_count=262144' | sudo tee /etc/sysctl.d/99-sonar.conf
-sudo sysctl --system
-
-# 2) Si un outil manque (l'agent n'installe que ce qui manque)
+# 1) Si un outil manque (l'agent n'installe que ce qui manque)
 sudo pacman -S --needed docker docker-compose kubectl minikube helm git make
 
-# 3) Entrée /etc/hosts (si `make hosts` n'a pas pu écrire)
+# 2) Entrée /etc/hosts (si `make hosts` n'a pas pu écrire)
 echo "$(minikube ip) app.test" | sudo tee -a /etc/hosts
 
-# 4) Groupe docker (si nécessaire) puis reconnexion de session
+# 3) Groupe docker (si nécessaire) puis reconnexion de session
 sudo usermod -aG docker "$USER"
 ```
 
@@ -372,7 +352,6 @@ dans l'UI :
 2. **Credentials** (Manage Jenkins → Credentials → System → Global) :
    - `dockerhub` — *Username with password* : utilisateur Docker Hub + **Personal Access Token** (pas le mot de passe).
    - `kubeconfig` — *Secret file* : uploader `kubeconfig.jenkins` généré par `make kubeconfig`.
-   - `sonar-token` — *Secret text* : token généré dans SonarQube (My Account → Security).
 3. **Job Multibranch** : New Item → *Multibranch Pipeline* →
    - Branch Sources → **GitHub** → URL du fork ;
    - credentials GitHub (PAT) si dépôt privé ;
@@ -380,10 +359,7 @@ dans l'UI :
    - *Scan Multibranch Pipeline Triggers* → **Periodically if not otherwise run** → **2 minutes**
      (pas de webhook dans ce projet) ;
    - Save, puis *Scan Repository Now*.
-4. **SonarQube (option)** : `make ci-sonar-up`, ouvrir <http://localhost:9000>,
-   se connecter `admin/admin`, changer le mot de passe, créer le projet
-   `workflow-builder`, générer un token, le stocker dans `sonar-token`.
-5. **Docker Hub** : créer le dépôt public (ou privé) `<HUB>/backend` et
+4. **Docker Hub** : créer le dépôt public (ou privé) `<HUB>/backend` et
    `<HUB>/frontend`, vérifier la limite de pulls/pushes du compte.
 
 ### 6.3 Kubeconfig pour Jenkins (rappel)

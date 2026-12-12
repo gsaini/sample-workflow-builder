@@ -85,24 +85,13 @@
 - **Contexte :** il faut que Gitleaks/Trivy/tests échouent réellement, sans
   exposer de secrets dans les logs.
 - **Option choisie :** commandes `sh` en **guillemets simples** pour les étapes
-  à secrets (push, deploy, sonar) afin que le shell résolve `$DOCKER_PASS`,
+  à secrets (push, deploy) afin que le shell résolve `$DOCKER_PASS`,
   `$IMG_B`, `$KUBECONFIG_FILE` ; Groovy n'interpole jamais ces valeurs.
 - **Alternatives :** interpolation Groovy (fuite potentielle dans les logs).
 - **Recommandation :** conserver cette règle pour toute nouvelle étape utilisant
   un credential.
 
-## D8. Option SonarQube
-
-- **Contexte :** SonarQube est optionnel et lourd.
-- **Option choisie :** services `sonarqube`/`sonar-db` sous `profiles: [sonar]`
-  (non démarrés par défaut) et paramètre booléen `RUN_SONAR` (false par défaut)
-  dans le Jenkinsfile. La configuration UI n'est pas automatisée (interdiction
-  de Jenkins Configuration as Code).
-- **Alternatives :** always-on (consomme RAM/CPU) ; plugin Jenkins (non retenu).
-- **Recommandation :** garder désactivé pour la démo principale, l'activer
-  seulement pour la preuve du quality gate.
-
-## D9. Ciblage du ServiceMonitor
+## D8. Ciblage du ServiceMonitor
 
 - **Contexte :** la release Prometheus `mon` tourne dans `monitoring`, le
   Service backend dans `app`. Un ServiceMonitor sans `namespaceSelector`
@@ -114,7 +103,7 @@
   Prometheus observe tous les namespaces (plus fragile).
 - **Recommandation :** conserver le `namespaceSelector` explicite.
 
-## D10. Alerte BackendDown et test `scale --replicas=0`
+## D9. Alerte BackendDown et test `scale --replicas=0`
 
 - **Contexte :** `up == 0` ne se déclenche pas quand les endpoints disparaissent
   (0 replica supprime la cible). Or le brief demande de tester via
@@ -126,7 +115,7 @@
 - **Recommandation :** garder cette expression ; elle couvre panne de scrape et
   absence totale de cible.
 
-## D11. Routage Ingress
+## D10. Routage Ingress
 
 - **Contexte :** le frontend nginx proxifie déjà `/api` vers le backend ; on peut
   exposer une seule route ou deux.
@@ -140,7 +129,7 @@
 - **Recommandation :** conserver la route unique ; c'est plus simple et cela
   garde le même comportement qu'en Compose.
 
-## D12. Tags d'images dans les manifests K8s
+## D11. Tags d'images dans les manifests K8s
 
 - **Contexte :** Jenkins construit des images taguées SHA court, les manifests
   doivent rester simples et versionnables.
@@ -155,17 +144,17 @@
 - **Recommandation :** pour un environnement réel, appliquer les manifests avec
   l'image SHA via `kubectl set image` (déjà fait) et éviter `:latest` en prod.
 
-## D13. `sudo -n` indisponible
+## D12. `sudo -n` indisponible
 
 - **Contexte :** `sudo -n true` échoue (mot de passe requis). Aucune commande
   système n'a été exécutée.
 - **Option choisie :** le script `00-prereqs.sh` détecte l'échec, affiche la
-  commande et poursuit ; `vm.max_map_count` et `/etc/hosts` sont documentés dans
-  la section « À exécuter manuellement » de `docs/TEST_PLAN.md`.
+  commande et poursuit ; l'entrée `/etc/hosts` est documentée dans la section
+  « À exécuter manuellement » de `docs/TEST_PLAN.md`.
 - **Alternatives :** boucler sur sudo (interdit par le brief).
 - **Recommandation :** exécuter une fois les commandes de `TEST_PLAN.md` §6.1.
 
-## D14. Dossier `Projects/` (clone imbriqué non versionné)
+## D13. Dossier `Projects/` (clone imbriqué non versionné)
 
 - **Contexte :** un dossier `Projects/` contenant une copie complète du dépôt
   (avec son propre `.git`) existe à la racine et n'était pas suivi.
@@ -175,7 +164,7 @@
 - **Recommandation :** vérifier son origine puis le supprimer vous-même s'il
   s'agit d'un clone accidentel.
 
-## D15. Jenkins en root + socket Docker
+## D14. Jenkins en root + socket Docker
 
 - **Contexte :** `docker compose` CI doit utiliser le démon hôte et le pipeline
   utilise `--volumes-from jenkins`.
@@ -186,15 +175,15 @@
 - **Recommandation :** acceptable pour un poste local de TP ; jamais en
   production. Documenter le risque : l'accès au socket = accès root à l'hôte.
 
-## D16. Identifiants de démonstration
+## D15. Identifiants de démonstration
 
-- **Contexte :** SonarQube et Postgres ont besoin d'identifiants pour démarrer.
-- **Option choisie :** valeurs d'exemple (`change-me`, `sonar`/`sonar`),
+- **Contexte :** Postgres a besoin d'identifiants pour démarrer.
+- **Option choisie :** valeurs d'exemple (`change-me`),
   `k8s/secret.example.yaml`, `.env.example`, aucun secret réel.
 - **Alternatives :** variables aléatoires générées (complexité).
 - **Recommandation :** remplacer ces valeurs avant toute démonstration publique.
 
-## D17. Ordre réseau Minikube / Compose CI
+## D16. Ordre réseau Minikube / Compose CI
 
 - **Contexte :** `ci/docker-compose.yml` déclare le réseau `minikube` comme
   `external`, créé seulement par `minikube start --driver=docker`.
@@ -211,8 +200,8 @@
 - **Aucun service n'a été démarré** (Docker Compose, Jenkins, Minikube,
   monitoring) et **aucun test d'exécution/pipeline n'a été lancé**, conformément
   à la consigne « PAS DE TESTS ». Les vérifications sont statiques.
-- **`sudo -n` a échoué** : `vm.max_map_count`, `/etc/hosts` et une éventuelle
-  installation pacman restent manuels (voir `TEST_PLAN.md` §6.1).
+- **`sudo -n` a échoué** : `/etc/hosts` et une éventuelle installation pacman
+  restent manuels (voir `TEST_PLAN.md` §6.1).
 - **Pas de `git push`** ni de configuration de l'UI Jenkins (volontaire) :
-  credentials `dockerhub`, `kubeconfig`, `sonar-token` et job Multibranch à créer
-  à la main (`TEST_PLAN.md` §6.2).
+  credentials `dockerhub`, `kubeconfig` et job Multibranch à créer à la main
+  (`TEST_PLAN.md` §6.2).

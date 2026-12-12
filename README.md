@@ -5,7 +5,7 @@
 Ce dépôt contient un pipeline **DevSecOps** académique et réutilisable :
 conteneurisation (Docker/Compose), déploiement 3-tiers sur **Kubernetes
 (Minikube)**, CI/CD **Jenkins** (Gitleaks, tests, Hadolint, build, Trivy,
-SonarQube optionnel, push, déploiement) et monitoring
+push, déploiement) et monitoring
 **Prometheus/Grafana/Alertmanager**.
 
 - **Démarrage rapide :** `make help`, puis `make prereqs`, `make minikube-up`,
