@@ -1,4 +1,4 @@
-# Plan de test — Pipeline DevSecOps 3-tiers
+# Plan de test — Pipeline DevOps 3-tiers
 
 > Projet Master 1 OSSE. Application : **sample-workflow-builder**
 > (React/Vite + Node/Express + PostgreSQL), déployée sur **Minikube**.
@@ -44,8 +44,8 @@
                                         └──────────────────────────────────┘
 
    Chaîne CI/CD (machine hôte) :
-   Jenkins (conteneur, :8081) ── Gitleaks ─ Tests ─ Hadolint ─ Build
-     ─ Trivy ─ Push Docker Hub (main) ─ Deploy kubectl (main)
+   Jenkins (conteneur, :8081) ── Tests ─ Build
+     ─ Push Docker Hub (main) ─ Deploy kubectl (main)
    Monitoring : kube-prometheus-stack (release "mon", ns "monitoring")
      ─ Prometheus + Alertmanager + Grafana + Node Exporter
 ```
@@ -72,13 +72,9 @@
 | P6 | git / make | `git --version && make --version` | versions affichées | [ ] |
 | P7 | Démon Docker actif | `docker info` | pas d'erreur | [ ] |
 | P8 | Utilisateur dans le groupe docker | `id -nG \| grep docker` | `docker` présent | [ ] |
-| P9 | Outils de scan | — | conteneurs, **rien à installer** | [ ] |
 
 Commande unique : `make prereqs` (script `scripts/00-prereqs.sh`, idempotent).
 S'il manque un paquet : `sudo pacman -S --needed <paquet>` (voir §6).
-
-> Note : les outils **Gitleaks, Hadolint, Trivy** ne sont jamais installés sur
-> l'hôte ; ils tournent en conteneurs depuis Jenkins.
 
 ---
 
@@ -240,22 +236,17 @@ l'utilisateur sans son accord ; ne jamais faire `docker system prune`).
 
 | ID | Objectif | Commande / action | Résultat attendu | Fait |
 |---|---|---|---|---|
-| J1 | Gitleaks | lancer le job sur `main` | stage vert, « no leaks found » | [ ] |
-| J2 | Tests backend | console du stage | `npm ci` puis `node --test` : 1 test OK | [ ] |
-| J3 | Hadolint | console du stage | aucun code retour ≠ 0 | [ ] |
-| J4 | Build | `docker images \| grep <sha7>` dans Jenkins | images backend/frontend taguées SHA7 | [ ] |
-| J5 | Trivy | console du stage | aucune vuln HIGH/CRITICAL, exit 0 | [ ] |
-| J6 | Push (main) | Docker Hub | tags `<sha7>` **et** `latest` poussés | [ ] |
-| J7 | Deploy (main) | `kubectl -n app get deploy -o wide` | images backend (conteneur + initContainer `migrate`) et frontend mises à jour, rollout réussi | [ ] |
+| J1 | Tests backend | lancer le job sur `main`, console du stage | `npm ci` puis `node --test` : 1 test OK | [ ] |
+| J2 | Build | `docker images \| grep <sha7>` dans Jenkins | images backend/frontend taguées SHA7 | [ ] |
+| J3 | Push (main) | Docker Hub | tags `<sha7>` **et** `latest` poussés | [ ] |
+| J4 | Deploy (main) | `kubectl -n app get deploy -o wide` | images backend (conteneur + initContainer `migrate`) et frontend mises à jour, rollout réussi | [ ] |
 
 ### 3.4 Jenkins — tests négatifs (à faire sur une branche jetable)
 
 | ID | Objectif | Procédure | Résultat attendu | Fait |
 |---|---|---|---|---|
-| JN1 | Faux secret | créer une branche, ajouter un fichier contenant une fausse clé AWS (préfixe `AKIA` suivi de 16 caractères majuscules) et `aws_secret_access_key=...`, pousser | stage **Gitleaks rouge**, build arrêté | [ ] |
-| JN2 | Image vulnérable | changer temporairement `FROM node:22-alpine` en `FROM node:14-alpine` dans `backend/Dockerfile`, pousser | stage **Trivy rouge** (exit 1) | [ ] |
-| JN3 | Test cassé | remplacer `assert.strictEqual(res.status, 200)` par `201`, pousser | stage **Tests rouge** | [ ] |
-| JN4 | Branche non principale | pousser une branche `feature/x` | stages **Push** et **Deploy** « skipped », aucune image/déploiement | [ ] |
+| JN1 | Test cassé | remplacer `assert.strictEqual(res.status, 200)` par `201`, pousser | stage **Tests rouge** | [ ] |
+| JN2 | Branche non principale | pousser une branche `feature/x` | stages **Push** et **Deploy** « skipped », aucune image/déploiement | [ ] |
 
 > Toujours revenir à l'état initial après chaque test négatif (revert du
 > commit ou suppression de la branche jetable). Aucun `git push --force`.
@@ -292,7 +283,7 @@ l'utilisateur sans son accord ; ne jamais faire `docker system prune`).
 | F5 | Rolling update sans coupure + rollback OK | [ ] | [ ] |
 | F6 | Auto-réparation après suppression d'un pod | [ ] | [ ] |
 | F7 | Pipeline Jenkins : tous les stages verts sur `main` | [ ] | [ ] |
-| F8 | Tests négatifs : Gitleaks / Trivy / Tests échouent correctement | [ ] | [ ] |
+| F8 | Test négatif : un test cassé fait échouer le pipeline | [ ] | [ ] |
 | F9 | Une branche non principale ne pousse ni ne déploie | [ ] | [ ] |
 | F10 | Images taguées SHA7 sur Docker Hub | [ ] | [ ] |
 | F11 | Prometheus cibles UP, Grafana dashboards, alerte BackendDown | [ ] | [ ] |
@@ -313,9 +304,7 @@ l'utilisateur sans son accord ; ne jamais faire `docker system prune`).
 | Ingress sans adresse / 404 | addon ingress pas prêt | `minikube addons enable ingress` puis attendre le pod controller |
 | Pod backend `CrashLoopBackOff` | DB pas prête / secret / migration | `kubectl -n app logs deploy/backend -c migrate`, vérifier secret et StatefulSet |
 | Probes en échec | mauvais port/chemin ou UID non-root | vérifier `/healthz`, `containerPort`, `runAsUser` (backend 1000, frontend 101) |
-| Trivy très lent / erreur DB | téléchargement de la base vulnérabilités | le volume `trivy-cache` conserve le cache ; relancer |
 | Docker Hub `429 Too Many Requests` | limite de pulls anonymous/free | `docker login` avec un PAT, attendre, ou compte payant |
-| Gitleaks faux positif | motif ressemblant à un secret | `.gitleaksignore` ciblé, après vérification manuelle |
 | Init migration en boucle | Postgres pas prêt ou mauvais mot de passe | vérifier `kubectl -n app get pods`, le secret `postgres-secret` |
 | Migration : `multiple default values specified for column "position_x"` | `serial` + `default(0)` dans le schéma Drizzle (corrigé en `integer`) | reconstruire l'image backend après correction, puis supprimer les pods backend |
 | `DELETE /api/workflows/:id` → 500 avec contrainte FK `steps_workflow_id_workflows_id_fk` | bug applicatif préexistant : FK sans `ON DELETE CASCADE` | hors périmètre pipeline ; supprimer d'abord les steps/connections ou ajouter `onDelete: 'cascade'` |

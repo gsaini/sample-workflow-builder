@@ -80,10 +80,10 @@
   migration en parallèle ; Drizzle est idempotent et le pod réessaie en cas de
   course.
 
-## D7. Tests négatifs et secrets dans le pipeline
+## D7. Secrets dans le pipeline
 
-- **Contexte :** il faut que Gitleaks/Trivy/tests échouent réellement, sans
-  exposer de secrets dans les logs.
+- **Contexte :** les étapes de push et de déploiement utilisent des credentials
+  Jenkins sans les exposer dans les logs.
 - **Option choisie :** commandes `sh` en **guillemets simples** pour les étapes
   à secrets (push, deploy) afin que le shell résolve `$DOCKER_PASS`,
   `$IMG_B`, `$KUBECONFIG_FILE` ; Groovy n'interpole jamais ces valeurs.

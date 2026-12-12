@@ -1,5 +1,5 @@
 # ---------------------------------------------------------------------------
-# Raccourcis DevSecOps. Toutes les cibles sont idempotentes autant que possible.
+# Raccourcis DevOps. Toutes les cibles sont idempotentes autant que possible.
 # HUB = compte Docker Hub utilisé par le pipeline (surchargable : make HUB=... ).
 # ---------------------------------------------------------------------------
 SHELL := /bin/bash

@@ -18,7 +18,7 @@ services:
       - "8081:8080"
     volumes:
       - jenkins_home:/var/jenkins_home
-      # Docker-outside-of-Docker : les builds/scan tournent sur le démon hôte.
+      # Docker-outside-of-Docker : les builds tournent sur le démon hôte.
       - /var/run/docker.sock:/var/run/docker.sock
     networks:
       cinet:

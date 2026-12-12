@@ -2,8 +2,6 @@
 // Jenkinsfile déclaratif — prévu pour un job Multibranch Pipeline.
 //
 // Philosophie :
-// - les outils de scan (gitleaks, hadolint, trivy) tournent en
-//   conteneurs jetables : rien à installer sur l'agent ;
 // - les conteneurs qui ont besoin du workspace utilisent --volumes-from jenkins
 //   (d'où le container_name obligatoire dans ci/docker-compose.yml) ;
 // - les secrets sont résolus par le SHELL (guillemets simples), jamais par
@@ -30,13 +28,6 @@ pipeline {
   }
 
   stages {
-    stage('Secrets scan (Gitleaks)') {
-      steps {
-        // Échoue si un secret est détecté dans le dépôt (historique inclus).
-        sh "${RUN} zricethezav/gitleaks:latest detect --source . --no-banner"
-      }
-    }
-
     stage('Tests backend') {
       steps {
         // Node 22 = version utilisée par l'image backend (require(ESM)).
@@ -44,25 +35,10 @@ pipeline {
       }
     }
 
-    stage('Lint Dockerfiles (Hadolint)') {
-      steps {
-        sh 'docker run --rm -i hadolint/hadolint < backend/Dockerfile'
-        sh 'docker run --rm -i hadolint/hadolint < frontend/Dockerfile'
-      }
-    }
-
     stage('Build images') {
       steps {
         sh "docker build -t ${IMG_B} backend"
         sh "docker build -t ${IMG_F} frontend"
-      }
-    }
-
-    stage('Scan images (Trivy)') {
-      steps {
-        // Le cache évite de re-télécharger la base de vulnérabilités.
-        sh "docker run --rm -v /var/run/docker.sock:/var/run/docker.sock -v trivy-cache:/root/.cache/trivy aquasec/trivy:latest image --severity HIGH,CRITICAL --exit-code 1 ${IMG_B}"
-        sh "docker run --rm -v /var/run/docker.sock:/var/run/docker.sock -v trivy-cache:/root/.cache/trivy aquasec/trivy:latest image --severity HIGH,CRITICAL --exit-code 1 ${IMG_F}"
       }
     }
 

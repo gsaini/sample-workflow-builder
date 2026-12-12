@@ -1,12 +1,11 @@
 # sample-workflow-builder
 
-## Pipeline DevSecOps (livrable principal)
+## Pipeline DevOps (livrable principal)
 
-Ce dépôt contient un pipeline **DevSecOps** académique et réutilisable :
+Ce dépôt contient un pipeline **DevOps** académique et réutilisable :
 conteneurisation (Docker/Compose), déploiement 3-tiers sur **Kubernetes
-(Minikube)**, CI/CD **Jenkins** (Gitleaks, tests, Hadolint, build, Trivy,
-push, déploiement) et monitoring
-**Prometheus/Grafana/Alertmanager**.
+(Minikube)**, CI/CD **Jenkins** (tests, build, push, déploiement) et
+monitoring **Prometheus/Grafana/Alertmanager**.
 
 - **Démarrage rapide :** `make help`, puis `make prereqs`, `make minikube-up`,
   `make ci-up`.
