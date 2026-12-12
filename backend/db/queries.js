@@ -1,10 +1,17 @@
 import { drizzle } from 'drizzle-orm/postgres-js';
 import postgres from 'postgres';
 import dotenv from 'dotenv';
+import { dirname, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import * as schema from './schema.js'; // Import all exports from schema.js
 import { eq } from 'drizzle-orm';
 
-dotenv.config({ path: '../.env' }); // Adjust path if .env is in the project root
+// Charger backend/.env quel que soit le répertoire courant (node index.js,
+// node backend/index.js, tests...), sans écraser les variables déjà définies
+// par l'environnement (utile en Docker/Kubernetes).
+dotenv.config({
+  path: resolve(dirname(fileURLToPath(import.meta.url)), '../.env'),
+});
 
 const connectionString = process.env.DB_URL ||
   `postgres://${process.env.DB_USER}:${process.env.DB_PASSWORD}@${process.env.DB_HOST}:${process.env.DB_PORT || 5432}/${process.env.DB_NAME}`;

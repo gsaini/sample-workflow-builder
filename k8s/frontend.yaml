@@ -31,7 +31,7 @@ spec:
         runAsGroup: 101
       containers:
         - name: frontend
-          image: achraf-kaou/frontend:latest
+          image: achrafkaou1/frontend:latest
           imagePullPolicy: IfNotPresent
           ports:
             - name: http

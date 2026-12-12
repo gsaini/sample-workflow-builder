@@ -11,12 +11,24 @@ function WorkflowForm() {
 
   const isEditing = Boolean(id);
 
+  // Une réponse d'erreur n'est pas toujours du JSON (404 HTML de Vite,
+  // proxy indisponible, etc.). On évite ainsi le "Unexpected end of JSON input".
+  const getErrorMessage = async (response, fallback) => {
+    const text = await response.text();
+    try {
+      const data = JSON.parse(text);
+      return data.error || text || fallback;
+    } catch {
+      return text || fallback;
+    }
+  };
+
   useEffect(() => {
     if (isEditing) {
       setIsLoading(true);
       fetch(`/api/workflows/${id}`)
-        .then(res => {
-          if (!res.ok) throw new Error('Failed to fetch workflow details');
+        .then(async res => {
+          if (!res.ok) throw new Error(await getErrorMessage(res, 'Failed to fetch workflow details'));
           return res.json();
         })
         .then(data => {
@@ -49,8 +61,7 @@ function WorkflowForm() {
       });
 
       if (!response.ok) {
-        const errData = await response.json();
-        throw new Error(errData.error || `Failed to ${isEditing ? 'update' : 'create'} workflow`);
+        throw new Error(await getErrorMessage(response, `Failed to ${isEditing ? 'update' : 'create'} workflow`));
       }
 
       navigate('/workflows'); // Redirect to workflows list after successful submission

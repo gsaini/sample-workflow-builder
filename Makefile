@@ -3,7 +3,7 @@
 # HUB = compte Docker Hub utilisé par le pipeline (surchargable : make HUB=... ).
 # ---------------------------------------------------------------------------
 SHELL := /bin/bash
-HUB ?= achraf-kaou
+HUB ?= achrafkaou1
 
 COMPOSE_CI       := docker compose -f ci/docker-compose.yml
 MONITORING_NS    := monitoring

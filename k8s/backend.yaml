@@ -34,7 +34,7 @@ spec:
         # Migrations Drizzle : on retente quelques fois car Postgres peut ne pas
         # être encore prêt au démarrage du pod. Le script est idempotent.
         - name: migrate
-          image: achraf-kaou/backend:latest
+          image: achrafkaou1/backend:latest
           imagePullPolicy: IfNotPresent
           command: ["sh", "-c"]
           args:
@@ -73,7 +73,7 @@ spec:
               drop: ["ALL"]
       containers:
         - name: backend
-          image: achraf-kaou/backend:latest
+          image: achrafkaou1/backend:latest
           imagePullPolicy: IfNotPresent
           ports:
             - name: http

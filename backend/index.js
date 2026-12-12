@@ -1,10 +1,13 @@
-const express = require('express');
 const dotenv = require('dotenv');
+
+// Charger .env AVANT tout module qui lit process.env (notamment db/queries.js,
+// qui construit la chaîne de connexion Postgres au moment de son import).
+dotenv.config();
+
+const express = require('express');
 const client = require('prom-client');
 const queries = require('./db/queries.js');
 const { executeWorkflow } = require('./services/workflowExecutor.js');
-
-dotenv.config();
 
 const app = express();
 const port = process.env.PORT || 3001;

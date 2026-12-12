@@ -1,12 +1,3 @@
-// ---------------------------------------------------------------------------
-// Jenkinsfile déclaratif — prévu pour un job Multibranch Pipeline.
-//
-// Philosophie :
-// - les conteneurs qui ont besoin du workspace utilisent --volumes-from jenkins
-//   (d'où le container_name obligatoire dans ci/docker-compose.yml) ;
-// - les secrets sont résolus par le SHELL (guillemets simples), jamais par
-//   Groovy, pour ne pas les exposer dans les logs de build.
-// ---------------------------------------------------------------------------
 pipeline {
   agent any
 
@@ -18,7 +9,7 @@ pipeline {
 
   environment {
     // Remplacer par votre compte Docker Hub si différent.
-    HUB   = 'achraf-kaou'
+    HUB   = 'achrafkaou1'
     // Tag = 7 premiers caractères du SHA Git (traçabilité image <-> commit).
     TAG   = "${env.GIT_COMMIT ? env.GIT_COMMIT.substring(0, 7) : 'local'}"
     IMG_B = "${HUB}/backend:${TAG}"
